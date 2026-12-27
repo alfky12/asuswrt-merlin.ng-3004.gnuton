@@ -23,6 +23,8 @@ function initial() {
 	show_menu();
 	initConntrackValues();
 	change_zram_enable();
+	if(based_modelid == "TUF-AX3000_V2")
+		$("#zram_comp_zstd").show();
 	init_tuf_4t4r();
 }
 
@@ -321,6 +323,7 @@ function applyRule(){
 							<select name="zram_comp" class="input_option">
 								<option value="lzo" <% nvram_match("zram_comp", "lzo", "selected"); %>>lzo</option>
 								<option value="lz4" <% nvram_match("zram_comp", "lz4", "selected"); %>>lz4</option>
+								<option value="zstd" id="zram_comp_zstd" style="display:none;" <% nvram_match("zram_comp", "zstd", "selected"); %>>zstd</option>
 							</select>
 						</td>
 					</tr>
