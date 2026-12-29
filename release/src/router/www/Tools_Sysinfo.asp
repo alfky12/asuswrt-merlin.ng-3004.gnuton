@@ -669,7 +669,7 @@ function show_memcpu(){
 	} else {
 		document.getElementById("mem_swap_total_div").innerHTML = mem_stats_arr[5] + " MB";
 		document.getElementById("mem_swap_used_div").innerHTML = mem_stats_arr[4] + " MB";
-		document.getElementById("swap_div").style.display="flex";
+		document.getElementById("swap_div").style.display="";
 	}
 
 	draw_mem_charts();
