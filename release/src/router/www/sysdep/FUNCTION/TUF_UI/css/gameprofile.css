@@ -892,3 +892,12 @@
 #list_content {
     margin-bottom: 18px;
 }
+.game-p-diabloImmortal {
+    background-image: url('https://nw-dlcdnet.asus.com/plugin/gameImages/diabloImmortal.jpg'), url('../images/gameprofile/default-game.png');
+}
+.game-p-nba2k23 {
+    background-image: url('https://nw-dlcdnet.asus.com/plugin/gameImages/nba2k23.jpg'), url('../images/gameprofile/default-game.png');
+}
+.game-p-fifa23 {
+    background-image: url('https://nw-dlcdnet.asus.com/plugin/gameImages/fifa23.jpg'), url('../images/gameprofile/default-game.png');
+}

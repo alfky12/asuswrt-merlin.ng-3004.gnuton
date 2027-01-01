@@ -488,6 +488,7 @@ var wl6_support = isSupport("wl6");
 var no_finiwl_support = isSupport("no_finiwl");
 var Bcmwifi_support = isSupport("bcmwifi");
 var Rawifi_support = isSupport("rawifi");
+var mtk_support = isSupport("mtk") || isSupport("rawifi");
 var Qcawifi_support = isSupport("qcawifi");
 var Rtkwifi_support = isSupport("rtkwifi");
 var lantiq_support = isSupport("lantiq");
@@ -584,7 +585,8 @@ var bwdpi_vp_support = isSupport("dpi_vp");
 var bwdpi_webFilter_support = isSupport("webs_filter");
 var bwdpi_webHistory_support = isSupport("web_history");
 var bwdpi_bwMonitor_support = isSupport("bandwidth_monitor");
-var adaptiveqos_support = isSupport("adaptive_qos");
+var ark_qoe_support = isSupport("ark_qoe");
+var adaptiveqos_support = (ark_qoe_support > 0) ? 0 : isSupport("adaptive_qos");
 var ipsec_srv_support = isSupport("ipsec_srv");
 var ipsec_cli_support = isSupport("ipsec_cli");
 //var traffic_analyzer_support = isSupport("traffic_analyzer");
@@ -1484,8 +1486,9 @@ function create_wireless_notice(){
 }
 
 var goToPage = function(menu, tab, obj){
+	var target = obj.getAttribute("data-url") || obj.title;
 	cookie.set("clickedItem_tab", tab);
-	location.href = obj.title;
+	location.href = target;
 }
 
 var orig_NM_table_height;
@@ -1542,7 +1545,7 @@ function showMenuTree(menuList, menuExclude){
 						menu_code += i; 
 						menu_code += ', '
 						menu_code += firstEntry;
-						menu_code += ', this);" title="';
+						menu_code += ', this);" data-url="';
 						menu_code += curMenu.tab[firstEntry].url;
 						menu_code += '" id="';
 						menu_code += curMenu.tab[firstEntry].url.split(".")[0];
@@ -1600,7 +1603,7 @@ function showMenuTree(menuList, menuExclude){
 				tab_code += clickedItem.menu; 
 				tab_code += ', ';
 				tab_code += j;
-				tab_code += ', this);" title="';
+				tab_code += ', this);" data-url="';
 				tab_code += curTab.url;
 				tab_code += '" id="';
 				tab_code += curTab.url.split(".")[0];
@@ -2701,7 +2704,7 @@ function refreshpage(seconds){
 	if(typeof(seconds) == "number")
 		setTimeout("refreshpage()", seconds*1000);
 	else
-		location.reload();
+		location.replace(location.href);
 }
 
 function hideLinkTag(){
@@ -4665,32 +4668,36 @@ function plainPasswordSwitch(obj, event){
 }
 
 function checkPolicy() {
-	const policyStatus = PolicyStatus()
+	PolicyStatus()
 		.then(data => {
-			if (data.EULA == "0") {
-				const policyModal = new PolicyUpdateModalComponent({
-					policyStatus: data,
-					securityUpdate: 1,
-					websUpdate: 1,
-				});
-				policyModal.show();
-			} else if (data.EULA == 1 && ((data.PP == 1 && data.PP_time != "") || (data.PP == 0 && data.PP_time == ""))) {
-				const policyModal = new PolicyModalComponent({
-					policyStatus: data,
-					policy: 'PP',
-					securityUpdate: 1,
-					websUpdate: 1,
-				});
-				policyModal.show();
-			} else if (data.TM == 1 && data.TM_time == '') {
-				const policyModal = new PolicyModalComponent({
-					policyStatus: data,
-					policy: "TM"
-				});
-				policyModal.show();
+			if (data.isFetchDone) {
+				if (data.EULA_read === 0 && data.EULA_force_sign === 1) {
+					const policyModal = new PolicyUpdateModalComponent({
+						policyStatus: data,
+						securityUpdate: 1,
+						websUpdate: 1,
+					});
+					policyModal.show();
+				} else if (data.EULA_read === 1 && data.PP_read === 0 && (data.PP === "" || (data.PP >= 0 && data.PP_force_sign === 1))) {
+					const policyModal = new PolicyModalComponent({
+						policyStatus: data,
+						policy: 'PP',
+						securityUpdate: 1,
+						websUpdate: 1,
+						signPPVersion: (data.ASUS_PP_support >= 5) ? data.ASUS_PP_support : 0,
+					});
+					policyModal.show();
+				} else if (data.TM == 1 && data.TM_time == '') {
+					const policyModal = new PolicyModalComponent({
+						policyStatus: data,
+						policy: "TM"
+					});
+					policyModal.show();
+				}
 			}
 		});
 }
+
 if (
     !(window.appInterface || // from Android app
         (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.appInterface) // for iOS app

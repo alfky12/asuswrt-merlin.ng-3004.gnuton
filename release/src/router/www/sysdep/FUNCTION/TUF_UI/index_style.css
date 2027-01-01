@@ -1209,3 +1209,9 @@ width:122px;
 }
 
 #divSwitchMenu a, #divSwitchMenu a div{text-decoration:none !important;}
+
+.menu_TencentAcceleration{
+	background: url(images/New_ui/logo_tencent.svg);
+	background-size: 100%;
+	background-repeat: no-repeat;
+}

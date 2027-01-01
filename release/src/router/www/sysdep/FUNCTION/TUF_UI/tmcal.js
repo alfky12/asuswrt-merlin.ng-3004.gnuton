@@ -278,7 +278,7 @@ function showTab(name)
 		if (max > 12500) max = Math.round((max + 12499) / 12500) * 12500;
 			else max += 100;
 		if(ifname == "WIRED" || ifname == "WIRELESS0" || ifname == "WIRELESS1" || ifname == "WIRELESS2" || ifname == "WIRELESS3"
-		|| ifname == "LACP1" || ifname == "LACP2" || ifname == "LACP3" || ifname == "LACP4" || ifname == "LACP5" || ifname == "LACP6" || ifname == "LACP7" || ifname == "LACP8"){
+		|| ifname == "LACP1" || ifname == "LACP2" || ifname == "LACP3" || ifname == "LACP4" || ifname == "LACP5" || ifname == "LACP6" || ifname == "LACP7" || ifname == "LACP8" || ifname == "LACPW1" || ifname == "LACPW2"){
 			updateSVG(h.rx, h.tx, max, drawMode, colorTX[drawColorTX], colorRX[drawColorRX], updateInt, updateMaxL, updateDiv, avgMode, clock);
 			document.getElementById("rx-current").className = "blue_line";
 			document.getElementById("tx-current").className = "orange_line";
@@ -314,6 +314,8 @@ function loadData()
 				continue;
 			}
 
+			if (i == "BRIDGE") continue;
+
 			if (updateReTotal) {
 				h.rx_total = h.rx_max = 0;
 				h.tx_total = h.tx_max = 0;
@@ -325,8 +327,8 @@ function loadData()
 					if (t > h.tx_max) h.tx_max = t;
 							h.tx_total += t;
 				}
-				h.rx_avg = h.rx_total / updateMaxL;
-				h.tx_avg = h.tx_total / updateMaxL;
+				h.rx_avg = h.rx_total / (h.count ? h.count : updateMaxL);
+				h.tx_avg = h.tx_total / (h.count ? h.count : updateMaxL);
 			}
 
 			if (updateDiv > 1) {
@@ -432,6 +434,10 @@ function loadData()
 				else
 					t = "NotUsed";
 			}
+			else if (i.search("LACPW") > -1){
+				var num = i.substr(5);
+				t = "bond-slave (WAN"+num+")";
+			}
 			else if (i.search("LACP") > -1){
 				var num = i.substr(4);
 				t = "bond-slave (LAN"+num+")";
@@ -439,7 +445,7 @@ function loadData()
 			else
 				t = i;			
  
-			if(t != "LAN" && t != "NotUsed"){ // hide Tabs
+			if(i != "BRIDGE" && t != "NotUsed"){ // hide Tabs
 				/*if(i == "INTERNET")
 					tabs.push(['speed-tab-' + i, t]);
 				else if(i == "INTERNET1")
@@ -493,6 +499,8 @@ function loadData()
 			"speed-tab-WAGGR30,bond-slave (10G base-T)", 
 			"speed-tab-WAGGR31,bond-slave (10G SFP+)", 
 			"speed-tab-WIRED,<#tm_wired#>", 
+			"speed-tab-LACPW1,bond-slave (WAN1)",
+			"speed-tab-LACPW2,bond-slave (WAN2)",
 			"speed-tab-LACP1,bond-slave (LAN1)", 
 			"speed-tab-LACP2,bond-slave (LAN2)", 
 			"speed-tab-LACP3,bond-slave (LAN3)", 

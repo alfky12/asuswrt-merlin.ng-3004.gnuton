@@ -1065,3 +1065,27 @@
 	font-weight: bolder;
 	float: left;
 }
+.aimesh_fw_revert {
+	color: #FC0;
+	cursor: pointer;
+	text-decoration: underline;
+	margin-left: 10px;
+}
+.aimesh_fw_revert_node {
+	color: #FC0;
+	cursor: pointer;
+	text-decoration: underline;
+	margin-left: 10px;
+}
+.aimesh_fw_rbk {
+	color: #FC0;
+	cursor: pointer;
+	text-decoration: underline;
+	margin-left: 10px;
+}
+.aimesh_fw_rbk_node {
+	color: #FC0;
+	cursor: pointer;
+	text-decoration: underline;
+	margin-left: 10px;
+}

@@ -350,15 +350,17 @@ function initial(){
 	else
 		show_middle_status(document.form.wl_auth_mode_x.value, parseInt(document.form.wl_wep_x.value));
 
-	if(amesh_support && (isSwMode("rt") || isSwMode("ap"))) {
+	if(amesh_support && (isSwMode("rt") || isSwMode("ap")) && ameshRouter_support) {
 		var html = '<a id="clientStatusLink" href="device-map/amesh.asp" target="statusframe">';
 		html += '<div id="iconAMesh" class="iconAMesh_dis" style="margin-top:20px;" onclick="clickEvent(this);"></div>';
 		html += '</a>';
 		html += '<div class="clients" id="ameshNumber" style="cursor:pointer;"><#AiMesh_Node#>: <span>0</span></div>';
 		$("#ameshContainer").html(html);
 		require(['/require/modules/amesh.js'], function(){
-			updateAMeshCount();
-			setInterval(updateAMeshCount, 5000);
+			if(typeof updateAMeshCount == "function"){
+				updateAMeshCount();
+				setInterval(updateAMeshCount, 5000);
+			}
 		});
 	}
 	else
@@ -550,7 +552,7 @@ function initial(){
 		custom_icon_list_api.paramObj.select_icon_callBack = select_custom_icon;
 		custom_icon_list_api.paramObj.upload_callBack = previewImage;
 		custom_icon_list_api.gen_component(custom_icon_list_api.paramObj);
-		$.getJSON("https://nw-dlcdnet.asus.com/plugin/js/extend_custom_icon.json", {_: new Date().getTime()},
+		$.getJSON("/ajax/extend_custom_icon.json",
 			function(data){
 				custom_icon_list_api.paramObj.container = $(".custom_icon_list_bg");
 				custom_icon_list_api.paramObj.source = "cloud";
@@ -587,18 +589,38 @@ function show_smart_connect_status(){
 function show_ddns_status(){
 	var ddns_enable = '<% nvram_get("ddns_enable_x"); %>';
 	var ddns_server_x = '<% nvram_get("ddns_server_x");%>';
-	var ddnsName = decodeURIComponent('<% nvram_char_to_ascii("", "ddns_hostname_x"); %>');
+	var ddnsName;
+	var ddns_hostname_x = '<% nvram_get("ddns_hostname_x"); %>';
+	var ddns_username_x = '<% nvram_get("ddns_username_x"); %>';
+
+	switch (ddns_server_x){
+		case "WWW.NAMECHEAP.COM":
+			ddnsName = ddns_hostname_x + "." + ddns_username_x;
+			break;
+
+		default:
+			ddnsName = ddns_hostname_x;
+	}
 
 	document.getElementById("ddns_fail_hint").className = "notificationoff";
-	if( ddns_enable == '0')
+	if( ddns_enable == '0'){
         document.getElementById("ddnsHostName").innerHTML = '<a style="color:#FFF;text-decoration:underline;" href="/Advanced_ASUSDDNS_Content.asp?af=ddns_enable_x"><#btn_go#></a>';
-    else if(ddnsName == '')
+        $('#copyDdns').hide();
+    }else if(ddnsName == '')
         document.getElementById("ddnsHostName").innerHTML = '<a style="color:#FFF;text-decoration:underline;" href="/Advanced_ASUSDDNS_Content.asp?af=DDNSName"><#sign_up#></a>';
     else if(ddnsName == isMD5DDNSName())
         document.getElementById("ddnsHostName").innerHTML = '<a style="color:#FFF;text-decoration:underline;" href="/Advanced_ASUSDDNS_Content.asp?af=DDNSName"><#sign_up#></a>';
     else{
-        document.getElementById("ddnsHostName").innerHTML = '<span>'+ ddnsName +'</span>';
-        if(ddns_enable == '1'){
+		if(ddns_server_x == "WWW.DNSOMATIC.COM"){
+			document.getElementById("ddnsHostName").innerHTML = '<a style="color:#FFF;text-decoration:underline;" href="https://dnsomatic.com/" target="_blank"><#btn_go#></a>';
+            $('#copyDdns').hide();
+		}
+		else{
+            document.getElementById("ddnsHostName").innerHTML = '<span>'+ ddnsName +'</span>';
+            $('#copyDdns').show();
+		}
+
+		if(ddns_enable == '1'){
 			if((link_status != undefined || link_auxstatus != undefined) && !((link_status == "2" && link_auxstatus == "0") || (link_status == "2" && link_auxstatus == "2")) ) //link down
 				document.getElementById("ddns_fail_hint").className = "notificationon";
 					
@@ -874,9 +896,10 @@ function get_clicked_device_order(){
 }
 
 function clickEvent(obj){
-	if(amesh_support && (isSwMode("rt") || isSwMode("ap"))) {
+	if(amesh_support && (isSwMode("rt") || isSwMode("ap")) && ameshRouter_support) {
 		require(['/require/modules/amesh.js'], function(){
-			initial_amesh_obj();
+			if(typeof initial_amesh_obj == "function")
+				initial_amesh_obj();
 		});	
 	}
 	var icon;
@@ -1159,7 +1182,6 @@ function change_wan_unit(wan_unit_flag){
 }
 
 function show_ddns_fail_hint() {
-	var ddns_return_code = '<% nvram_get_ddns("LANHostConfig","ddns_return_code"); %>';
 	var str="";
 	if(sw_mode != 3 && document.getElementById("connect_status").className == "connectstatusoff")
 		str = "<#Disconnected#>";
@@ -1171,7 +1193,8 @@ function show_ddns_fail_hint() {
 	else 
 		str = "<#LANHostConfig_x_DDNS_alarm_2#>";
 
-	overlib(str);
+	if(str != "")
+		overlib(str);
 }
 
 function check_dualwan(flag){
@@ -1333,6 +1356,8 @@ function edit_confirm(){
 				document.list_form.dhcp_staticlist.value += document.getElementById("ipaddr_field").value;
 				document.list_form.dhcp_staticlist.value += ">";
 				document.list_form.dhcp_staticlist.value += "";//ddns
+				document.list_form.dhcp_staticlist.value += ">";
+				document.list_form.dhcp_staticlist.value += "";//hostname
 			}
 			else{//update
 				var dhcp_staticlist_temp = "";
@@ -1344,7 +1369,8 @@ function edit_confirm(){
 							if(mac == clientMac){
 								var ip = document.getElementById("ipaddr_field").value;
 								var dns = (client_array[2] == undefined) ? "" : client_array[2];
-								dhcp_staticlist_temp += "<" + mac + ">" + ip + ">" + dns;
+								var hostname = (client_array[3] == undefined) ? "" : client_array[3];
+								dhcp_staticlist_temp += "<" + mac + ">" + ip + ">" + dns + ">" + hostname;
 							}
 						}
 						else
@@ -1372,8 +1398,8 @@ function edit_confirm(){
 			dhcp_staticlist_orig = document.list_form.dhcp_staticlist.value;
 		}
 		else {
-			document.list_form.action_script.value = "restart_net_and_phy";
-			document.list_form.action_wait.value = "35";
+			document.list_form.action_script.value = "restart_dnsmasq";
+			document.list_form.action_wait.value = "5";
 			document.list_form.flag.value = "";
 			document.list_form.dhcp_staticlist.disabled = false;
 			document.list_form.dhcp_static_x.value = 1;
@@ -1462,7 +1488,7 @@ function edit_confirm(){
 			document.getElementById("loadingIcon").style.display = "";
 			setTimeout(function(){
 				if(timeSchedulingFlag && document.getElementById("internetTimeScheduling").style.display == "none") { //if the latest internetMode is not time mode, then redirect to ParentalControl
-					redirectTimeScheduling(document.getElementById("macaddr_field").value);
+					redirectTimeScheduling(document.getElementById('macaddr_field').value);
 				}
 				else {
 					document.getElementById("statusframe").contentWindow.refreshpage();
@@ -1473,7 +1499,7 @@ function edit_confirm(){
 			hideEditBlock(); 
 			setTimeout(function(){
 				if(timeSchedulingFlag && document.getElementById("internetTimeScheduling").style.display == "none") { //if the latest internetMode is not time mode, then redirect to ParentalControl
-					redirectTimeScheduling(document.getElementById("macaddr_field").value);
+					redirectTimeScheduling(document.getElementById('macaddr_field').value);
 				}
 				else {
 					refreshpage();
@@ -1611,7 +1637,7 @@ function hideEditBlock(){
 function oui_query(mac){
 	var queryStr = mac.replace(/\:/g, "").splice(6,6,"");
 
-	$.getJSON("https://nw-dlcdnet.asus.com/plugin/js/ouiDB.json", function(data){
+	$.getJSON("/ajax/ouiDB.json", function(data){
 		if(data != "" && data[queryStr] != undefined){
 			if(document.getElementById("edit_client_block").style.display == "none") return true;
 			var vendor_name = data[queryStr].trim();
@@ -1750,6 +1776,13 @@ function popupEditBlock(clientObj){
 		document.getElementById('client_name').value = clientName;
 		document.getElementById('ipaddr_field_orig').value = clientObj.ip;
 		document.getElementById('ipaddr_field').value = clientObj.ip;
+		document.getElementById('hostname_field').value = clientObj.hostname;
+		document.getElementById('ip6addr_field').value = clientObj.ip6;
+		document.getElementById('ip6addr_prefix_field').value = clientObj.ip6_prefix;
+		document.getElementById('ip6addr_row').style.display = (clientObj.ip6 == '' || clientObj.ip6 == undefined) ? "none" : "";
+		document.getElementById('ip6addr_title').style.display = (clientObj.ip6 == '' || clientObj.ip6 == undefined) ? "none" : "";
+		document.getElementById('ip6addr_prefix_row').style.display = (clientObj.ip6_prefix == '' || clientObj.ip6_prefix == undefined) ? "none" : "";
+		document.getElementById('ip6addr_prefix_title').style.display = (clientObj.ip6_prefix == '' || clientObj.ip6_prefix == undefined) ? "none" : "";
 
 		document.getElementById('ipaddr_field').disabled = true;
 		$("#ipaddr_field").addClass("client_input_text_disabled");
@@ -2490,6 +2523,12 @@ function copyDdnsName(e) {
 				<div  class="clientTitle" style="margin-top:10px;">
 					IP
 				</div>
+				<div id="ip6addr_prefix_title" class="clientTitle" style="margin-top:10px;">
+					<#IPv6_wan_addr#>
+				</div>
+				<div id="ip6addr_title" class="clientTitle" style="margin-top:10px;">
+					WAN IPv6 Link-Local
+				</div>
 				<div  class="clientTitle" style="margin-top:10px;">
 					MAC
 				</div>
@@ -2500,12 +2539,19 @@ function copyDdnsName(e) {
 			<td style="vertical-align:top;width:280px;">
 				<div>	
 					<input id="client_name" name="client_name" type="text" value="" class="input_32_table" maxlength="32" style="width:275px;" autocorrect="off" autocapitalize="off">
+					<input id="hostname_field" type="hidden" value="">
 				</div>
 				<div style="margin-top:10px;">				
 					<input id="ipaddr_field_orig" type="hidden" value="" disabled="">
 					<input id="ipaddr_field" type="text" value="" class="input_32_table" style="width:275px;" onkeypress="return validator.isIPAddr(this,event)" autocorrect="off" autocapitalize="off">
 				</div>
 					
+				<div id="ip6addr_prefix_row" style="margin-top:10px;">
+					<input id="ip6addr_prefix_field" type="text" value="" class="input_32_table client_input_text_disabled" style="width:275px;" disabled autocorrect="off" autocapitalize="off">
+				</div>
+				<div id="ip6addr_row" style="margin-top:10px;">
+					<input id="ip6addr_field" type="text" value="" class="input_32_table client_input_text_disabled" style="width:275px;" disabled autocorrect="off" autocapitalize="off">
+				</div>
 				<div style="margin-top:10px;">
 					<input id="macaddr_field" type="text" value="" class="input_32_table client_input_text_disabled" disabled autocorrect="off" autocapitalize="off">
 				</div>

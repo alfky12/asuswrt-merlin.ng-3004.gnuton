@@ -10,6 +10,7 @@
 <link rel="icon" href="images/favicon.png">
 <title><#Web_Title#></title>
 <script language="JavaScript" type="text/javascript" src="/js/jquery.js"></script>
+<script type="text/javascript" src="/require/require.min.js"></script>
 <script type="text/javascript" src="/js/https_redirect/https_redirect.js"></script>
 <script type="text/javascript" src="/js/httpApi.js"></script>
 <style>
@@ -219,7 +220,9 @@ var is_SG_sku = (function(){
 	return (ttc.search("SG") == -1) ? false : true;
 })();
 var isIE8 = navigator.userAgent.search("MSIE 8") > -1; 
-var isIE9 = navigator.userAgent.search("MSIE 9") > -1; 
+var isIE9 = navigator.userAgent.search("MSIE 9") > -1;
+var defaultPass = ("<% check_pw(); %>" == "1");
+var timeZoneObj;
 
  var secure_default = (function(){
     var rc_support = '<% nvram_get("rc_support"); %>';
@@ -258,6 +261,19 @@ function initial(){
 				submitForm();
 			}
 		};
+	}
+
+	if(defaultPass){
+		require(['/require/modules/timeZone.js'], function(timeZone) {
+			var preferredLang = "<% nvram_get("preferred_lang"); %>";
+			timeZoneObj = new timeZone.get(preferredLang);
+
+			document.form.time_zone.value = timeZoneObj.time_zone;
+			document.form.time_zone.disabled = false;
+			document.form.time_zone_dst.value = (timeZoneObj.hasDst) ? 1 : 0;
+			document.form.time_zone_dst.disabled = !timeZoneObj.hasDst;
+			document.form.action_script.value = "restart_time";
+		});
 	}
 }
 
@@ -370,7 +386,7 @@ function validForm(){
 }
 
 function submitForm(){
-	var postData = {"restart_httpd": "0", "new_username":document.form.http_username_x.value, "new_passwd":document.form.http_passwd_x.value};
+	var postData = {"restart_httpd": "0", "new_username":document.form.http_username_x.value, "new_passwd":document.form.http_passwd_x.value, "defpass_enable": $("#defpassCheckbox").prop('checked') ? "1" : "0"};
 	var sw_mode = '<% nvram_get("sw_mode"); %>';
 
 	if(sw_mode == 3 && '<% nvram_get("wlc_psta"); %>' == 2)
@@ -380,6 +396,9 @@ function submitForm(){
 		document.getElementById("error_status_field").style.display = "none";
 		document.getElementById('btn_modify').style.display = "none";
 		document.getElementById('loadingIcon').style.display = '';
+
+		if(defaultPass)
+			document.form.submit();
 
 		setTimeout(function(){
 			httpApi.chpass(postData);
@@ -541,6 +560,8 @@ function showError(str){
 <input name="foilautofill" style="display: none;" type="password">
 <input type="hidden" name="http_username" value="">
 <input type="hidden" name="http_passwd" value="">
+<input type="hidden" name="time_zone" value="" disabled>
+<input type="hidden" name="time_zone_dst" value="" disabled>
 <div class="main-field-bg">
 	<div class="main-field-padding">
 		<div class="logo-container">

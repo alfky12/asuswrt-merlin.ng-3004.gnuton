@@ -2987,3 +2987,28 @@
 		background-position: left center;
 	}
 }
+.custom_radio_label.checked{
+	width: 16px;
+	height: 16px;
+	border: 2px solid #0091ff;
+}
+.custom_radio_label.checked:before{
+	position: absolute;
+	content: "";
+	width: 10px;
+	height: 10px;
+	margin: auto;
+	top: 0;
+	left: 0;
+	bottom: 0;
+	right: 0;
+	background-color: rgb(0 145 255);
+	border-radius: 50%;
+}
+.text_link{
+	text-decoration: underline !important;
+	color: #FC0 !important;
+}
+.text_emphasize{
+	color: #FC0 !important;
+}

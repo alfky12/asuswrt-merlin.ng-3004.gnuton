@@ -358,3 +358,15 @@
 [bgcolor="#444F53"]{
 	background: transparent;
 }
+
+.iconM2{ background:url(images/New_ui/networkmap/M2.png) no-repeat 0% 0%; width:91px; height:91px; cursor:pointer;}
+.iconNoM2{ background:url(images/New_ui/networkmap/M2_default.png) no-repeat; width:91px; height:91px;}
+.usb_text {
+	font: bold 16px Sans-Serif;
+	text-shadow: 1px 1px 1px #677C84;
+	color:#23292b;
+}
+.usb_text.plugin {
+	color: #FFFFFF;
+	text-shadow: 1px 2px 1px #000000;
+}
