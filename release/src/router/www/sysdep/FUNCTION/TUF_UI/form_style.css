@@ -2275,3 +2275,41 @@ padding-top:1px;
 	 line-height: 33px;
 	 text-align: center;
 }
+
+.FormTable_table td span.csv_action{
+	color:#FFFFFF !important;
+}
+#edit_dhcp_manual_profile{
+	position:fixed !important;
+	inset:0 !important;
+	margin:auto !important;
+	z-index:10 !important;
+	max-height:250px !important;
+	overflow:auto !important;
+	width:fit-content !important;
+}
+.confirm{
+	background:#373737 !important;
+}
+.confirm-button{
+	background:#ffa523 !important;
+	color:#000000 !important;
+}
+#vulner_table{
+	background-color:#222222 !important;
+}
+div[style*="background-color:#444f53"]{
+	background-color:#222222 !important;
+}
+div[style*="background:#444f53"]{
+	background:#222222 !important;
+}
+#whitelistField{
+	background-color:rgba(55,55,55,1) !important;
+}
+.chartCanvas{
+	background-color:rgba(0,0,0,0) !important;
+}
+#tempchartId{
+	background-color:rgba(0,0,0,0) !important;
+}
