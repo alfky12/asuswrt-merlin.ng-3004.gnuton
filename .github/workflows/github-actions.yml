@@ -8,6 +8,11 @@ on:
         required: false
         default: ""
         type: string
+      ui:
+        description: "UI variant to build (default or tuf). Leave empty to build both."
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -32,6 +37,8 @@ jobs:
         - uses: actions/checkout@v7
         - name: Run static, matrix, contract and docs checks
           run: bash tests/webui-theme/run.sh --only static,matrix,contract,docs
+        - name: Run TUF UI checks
+          run: python3 tests/tuf-ui/check.py
     prepare-job:
       name: Prepare matrix
       runs-on: ubuntu-24.04
@@ -45,12 +52,12 @@ jobs:
           id: matrix
           env:
             REQUESTED_MODEL: ${{ inputs.model }}
+            REQUESTED_UI: ${{ inputs.ui }}
           run: |
             set -euo pipefail
             entries=(
-              '{"model":"tuf-ax5400","asset":"TUF-AX5400","sdk":"src-rt-5.02axhnd.675x","ui":"default","skip":false}'
               '{"model":"tuf-ax3000","asset":"TUF-AX3000","sdk":"src-rt-5.02axhnd.675x","ui":"default","skip":false}'
-              '{"model":"tuf-ax3000_v2","asset":"TUF-AX3000_V2","sdk":"src-rt-5.04axhnd.675x","ui":"default","skip":false}'
+              '{"model":"tuf-ax3000","asset":"TUF-AX3000","sdk":"src-rt-5.02axhnd.675x","ui":"tuf","skip":false}'
             )
 
             # Every entry must be valid JSON and carry the packaging model used
@@ -71,7 +78,22 @@ jobs:
                 fi
               done
               if [ "${#selected[@]}" -eq 0 ]; then
-                echo "::error::Unknown model '${REQUESTED_MODEL}'. Valid values: tuf-ax5400, tuf-ax3000, tuf-ax3000_v2."
+                echo "::error::Unknown model '${REQUESTED_MODEL}'. Valid values: tuf-ax3000."
+                exit 1
+              fi
+              entries=("${selected[@]}")
+            fi
+
+            ui="${REQUESTED_UI,,}"
+            if [ -n "${ui}" ]; then
+              selected=()
+              for entry in "${entries[@]}"; do
+                if [ "$(jq -r '.ui' <<< "${entry}")" = "${ui}" ]; then
+                  selected+=("${entry}")
+                fi
+              done
+              if [ "${#selected[@]}" -eq 0 ]; then
+                echo "::error::Unknown ui '${REQUESTED_UI}'. Valid values: default, tuf."
                 exit 1
               fi
               entries=("${selected[@]}")
@@ -169,7 +191,7 @@ jobs:
                 echo "Release detected. Updating version.conf with MAJOR_VER=${MAJOR_VER} and MINOR_VER=${MINOR_VER}"
             fi
         - name: Generate changelog
-          if: matrix.cfg.skip == false && matrix.cfg.ui == 'default'
+          if: matrix.cfg.skip == false
           run: |
             cd ${PROJECT_DIR}
             python tools/get-last-notes.py > "${CHANGELOG_FILE}"
@@ -204,7 +226,8 @@ jobs:
             echo "------ Setting UI as $UI ---------"
             if [[ ${UI} == "tuf" ]]; then
               echo "Enabling TUF UI"
-              sed -i 's/TUF_UI=n/TUF_UI=y/' ${PROJECT_DIR}/release/src-rt/target.mak
+              sed -i '/^export TUF-AX3000 +=/s/TUF_UI=n/TUF_UI=y/' ${PROJECT_DIR}/release/src-rt/target.mak
+              grep -q '^export TUF-AX3000 +=.*TUF_UI=y' ${PROJECT_DIR}/release/src-rt/target.mak
             fi
 
             echo "----- BUILD ${MODEL}-----"
@@ -238,7 +261,7 @@ jobs:
             fi
             
             # Changelogs are the same for every model since they are built
-            # from the same branch; include it in each default artifact.
+            # from the same branch; include it in each artifact.
             if [ -e "${CHANGELOG_FILE}" ]; then
               cp "${CHANGELOG_FILE}" "${ARTIFACTS_DIR}"
             fi
@@ -378,7 +401,7 @@ jobs:
           uses: softprops/action-gh-release@v3
           with:
             tag_name: ${{ env.version }}
-            body_path: ${{ github.workspace }}/release-dsl-ax82u-default/CHANGELOG
+            body_path: ${{ github.workspace }}/release-tuf-ax3000-default/CHANGELOG
             draft: true
             prerelease: ${{ env.prerelease }}
             files: |
@@ -429,17 +452,7 @@ jobs:
             # not. This keeps repeated runs idempotent and never advertises a
             # model for which this release has no image.
             for entry in \
-              "dsl-ax82u:DSL-AX82U" \
-              "rt-ax82u:RT-AX82U" \
-              "rt-ax82u_v2:RT-AX82U_V2" \
-              "rt-ax92u:RT-AX92U" \
-              "rt-ax5400:RT-AX5400" \
-              "tuf-ax5400:TUF-AX5400" \
-              "tuf-ax3000:TUF-AX3000" \
-              "tuf-ax3000_v2:TUF-AX3000_V2" \
-              "rt-ax95q:RT-AX95Q" \
-              "rt-axe95q:RT-AXE95Q" \
-              "rt-ax58u_v2:RT-AX58U_V2"
+              "tuf-ax3000:TUF-AX3000"
             do
               model="${entry%%:*}"
               name="${entry#*:}"
@@ -452,7 +465,7 @@ jobs:
             mv "${TMP_MANIFEST}" "${MANIFEST}"
             cat "${MANIFEST}"
 
-            CHANGELOG_FILE="release-dsl-ax82u-default/CHANGELOG"
+            CHANGELOG_FILE="release-tuf-ax3000-default/CHANGELOG"
             if [ ! -f "${CHANGELOG_FILE}" ]; then
               CHANGELOG_FILE="$(find . -maxdepth 2 -type f -name CHANGELOG -print -quit)"
             fi
